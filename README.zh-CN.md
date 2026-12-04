@@ -121,7 +121,7 @@ graph TB
 
 每次推送 `v*` 标签，GitHub Actions 都会构建签名 APK 并附加到 Release。请从 [GitHub Releases](https://github.com/xinpengfei520/iMoney/releases/latest) 下载最新 APK，在设备上允许「安装未知来源应用」，然后打开安装。系统要求 Android 7.0 及以上。
 
-> Release APK 使用仓库中公开的演示签名证书签名。它适合本地测试，但不适合发布到应用商店。
+> Release APK 由 CI 使用仓库 Secrets 中的签名证书签名，签名材料不会提交到仓库。
 
 ### 方式二：从源码构建
 
@@ -139,6 +139,19 @@ debug APK 输出到 `app/build/outputs/apk/debug/app-debug.apk`。如需 release
 
 输出文件名为 `iMoney_android_V2.0.8_<versionCode>_<yyyy-MM-dd>.apk`，其中 `versionCode` 由 `git rev-list HEAD --count` 计算。首次构建时 Gradle wrapper 会下载 Gradle 9.5.1，机器上需要预先安装 JDK 17。
 
+### 配置 release 签名
+
+release 构建从项目根目录中已被 Git 忽略的 `keystore.properties` 读取签名配置：
+
+```properties
+storeFile=/absolute/path/to/release.jks
+storePassword=你的-store-密码
+keyAlias=你的-key-别名
+keyPassword=你的-key-密码
+```
+
+该文件必须保密，切勿提交。没有它时，`assembleRelease` 会产出未签名 APK。CI 会用仓库 Secrets 中的 `KEYSTORE_BASE64`、`KEYSTORE_STORE_PASSWORD`、`KEYSTORE_KEY_ALIAS` 和 `KEYSTORE_KEY_PASSWORD` 重建该文件；未提供别名和 key 密码时，默认别名为 `android`，key 密码复用 store 密码。
+
 ## 快速开始
 
 ```bash
@@ -152,7 +165,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:launchApp
 ```
 
-`:app:launchApp` 执行 `adb shell am start com.xpf.p2p/.MainActivity`。`:app:installApk` 安装的是 **release** APK，请先运行 `assembleRelease`。
+`:app:launchApp` 执行 `adb shell am start com.xpf.p2p/.MainActivity`。`:app:installApk` 安装的是 **release** APK，请先运行 `assembleRelease`。release 构建需要签名配置，详见[配置 release 签名](#配置-release-签名)。
 
 ### 选择 API 环境
 
@@ -238,7 +251,7 @@ iMoney/
 | --- | --- |
 | Android 版本 | 支持 API 24–34；`compileSdk` 为 36 |
 | CPU 架构 | 仅支持 `arm64-v8a` 和 `armeabi-v7a`，x86/x86_64 模拟器没有对应的原生库 |
-| 签名 | release 构建使用公开的演示证书（`app/android.jks`，密码 `android`），不要发布这些构建 |
+| 签名 | 通过被 Git 忽略的 `keystore.properties` 配置；旧的演示证书已从当前代码树移除，但仍存在于 Git 历史中，发布前请轮换 |
 | 密码处理 | 历史演示流程使用 MD5 对密码做散列；处理真实账户前请改用现代密码 KDF |
 | 更多页面 | 消息通知、安全中心、关于目前只弹出占位提示；语言切换与 GitHub 入口已实现 |
 | 后端数据 | API 文档指出用户查询响应仍会返回 `password` 字段；客户端应忽略它，且不要用这套代码处理真实用户数据 |
@@ -249,7 +262,7 @@ iMoney/
 <details>
 <summary><b>iMoney 是生产级银行应用吗？</b></summary>
 
-不是。它是一个开源的 Android 学习与参考项目。界面、示例账号、API 数据以及仓库内置的签名证书都只用于开发与演示。
+不是。它是一个开源的 Android 学习与参考项目。界面、示例账号、API 数据以及演示用签名配置都只用于开发与演示。
 </details>
 
 <details>

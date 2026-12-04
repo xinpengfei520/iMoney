@@ -19,6 +19,17 @@ plugins {
     alias(libs.plugins.autotracker)
 }
 
+// Signing material lives outside the repository. Create a git-ignored
+// keystore.properties in the project root (see README) or let CI inject it.
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) {
+        FileInputStream(keystorePropertiesFile).use { load(it) }
+    }
+}
+val hasReleaseSigning = keystorePropertiesFile.exists() &&
+    !keystoreProperties.getProperty("storeFile").isNullOrBlank()
+
 android {
     namespace = "com.xpf.p2p"
     compileSdk = 36
@@ -56,17 +67,15 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            keyAlias = "android"
-            keyPassword = "android"
-            storeFile = file("./android.jks")
-            storePassword = "android"
-        }
-        getByName("debug") {
-            keyAlias = "android"
-            keyPassword = "android"
-            storeFile = file("./android.jks")
-            storePassword = "android"
+        if (hasReleaseSigning) {
+            create("release") {
+                val storePasswordValue = keystoreProperties.getProperty("storePassword")
+                    ?: error("keystore.properties must define storePassword")
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword = storePasswordValue
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword") ?: storePasswordValue
+            }
         }
     }
 
@@ -75,7 +84,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("release")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             // API HOST(生产环境：pro 研发环境：dev 测试环境：test)
             buildConfigField("String", "HOST", getHOST("pro"))
             // Log日志开关，false不显示log，true显示log
@@ -96,7 +107,6 @@ android {
             // Log日志开关，false不显示log，true显示log
             buildConfigField("boolean", "ENABLE_DEBUG", "true")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("debug")
         }
     }
 

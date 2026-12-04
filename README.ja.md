@@ -121,7 +121,7 @@ graph TB
 
 `v*` タグを push するたびに GitHub Actions が署名済み APK をビルドし、Release に添付します。[GitHub Releases](https://github.com/xinpengfei520/iMoney/releases/latest) から最新の APK をダウンロードし、端末で「提供元不明のアプリ」のインストールを許可して開きます。Android 7.0 以上が必要です。
 
-> Release APK はリポジトリに含まれるデモ用キーストアで署名されています。ローカルでのテストには使えますが、アプリストアへの公開には適していません。
+> Release APK はリポジトリの Secrets に保存されたキーストアで CI が署名します。署名材料はリポジトリにコミットされません。
 
 ### 方法 2: ソースからビルド
 
@@ -139,6 +139,19 @@ debug APK は `app/build/outputs/apk/debug/app-debug.apk` に出力されます�
 
 出力ファイル名は `iMoney_android_V2.0.8_<versionCode>_<yyyy-MM-dd>.apk` で、`versionCode` は `git rev-list HEAD --count` から計算されます。初回ビルド時に Gradle wrapper が Gradle 9.5.1 をダウンロードするため、JDK 17 を事前にインストールしておいてください。
 
+### Release 署名の設定
+
+Release ビルドは、プロジェクトルートの Git 管理外 `keystore.properties` から署名設定を読み込みます：
+
+```properties
+storeFile=/absolute/path/to/release.jks
+storePassword=your-store-password
+keyAlias=your-key-alias
+keyPassword=your-key-password
+```
+
+このファイルは秘密にし、絶対にコミットしないでください。ない場合、`assembleRelease` は未署名 APK を生成します。CI は `KEYSTORE_BASE64`、`KEYSTORE_STORE_PASSWORD`、`KEYSTORE_KEY_ALIAS`、`KEYSTORE_KEY_PASSWORD` の Secrets から再作成します。エイリアスとキーパスワードを省略した場合は、エイリアスは `android`、キーパスワードはストアパスワードが使われます。
+
 ## クイックスタート
 
 ```bash
@@ -152,7 +165,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:launchApp
 ```
 
-`:app:launchApp` は `adb shell am start com.xpf.p2p/.MainActivity` を実行します。`:app:installApk` がインストールするのは **release** APK なので、先に `assembleRelease` を実行してください。
+`:app:launchApp` は `adb shell am start com.xpf.p2p/.MainActivity` を実行します。`:app:installApk` がインストールするのは **release** APK なので、先に `assembleRelease` を実行してください。Release ビルドには署名設定が必要です。[Release 署名の設定](#release-署名の設定)を参照してください。
 
 ### API 環境の切り替え
 
@@ -238,7 +251,7 @@ iMoney/
 | --- | --- |
 | Android バージョン | API 24–34 をサポート。`compileSdk` は 36 |
 | CPU アーキテクチャ | `arm64-v8a` と `armeabi-v7a` のみ。x86/x86_64 エミュレーターにはネイティブライブラリがありません |
-| 署名 | release ビルドは公開デモキーストア（`app/android.jks`、パスワード `android`）で署名されます。ストア公開には使わないでください |
+| 署名 | Git 管理外の `keystore.properties` で設定します。旧デモキーストアは現在のツリーから削除しましたが Git 履歴には残っているため、リリース前にローテーションしてください |
 | パスワード処理 | 旧デモフローでは MD5 でパスワードをハッシュします。実際のアカウントを扱う前に現代的なパスワード KDF に置き換えてください |
 | その他ページ | 通知、セキュリティセンター、About は現在プレースホルダーのトーストのみです。言語切り替えと GitHub リンクは実装済みです |
 | バックエンドデータ | API ドキュメントによると、ユーザー検索の応答には依然として `password` フィールドが含まれます。クライアントは無視し、実際のユーザーデータでこの構成を使わないでください |
@@ -249,7 +262,7 @@ iMoney/
 <details>
 <summary><b>iMoney は本番運用できる銀行アプリですか？</b></summary>
 
-いいえ。オープンソースの学習・リファレンス用プロジェクトです。UI、サンプルアカウント、API データ、同梱のキーストアは開発とデモのみを目的としています。
+いいえ。オープンソースの学習・リファレンス用プロジェクトです。UI、サンプルアカウント、API データ、デモ用の署名設定は開発とデモのみを目的としています。
 </details>
 
 <details>

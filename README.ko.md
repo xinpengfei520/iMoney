@@ -121,7 +121,7 @@ graph TB
 
 `v*` 태그를 푸시할 때마다 GitHub Actions가 서명된 APK를 빌드해 Release에 첨부합니다. [GitHub Releases](https://github.com/xinpengfei520/iMoney/releases/latest)에서 최신 APK를 내려받고, 기기에서 "알 수 없는 출처의 앱 설치"를 허용한 뒤 엽니다. Android 7.0 이상이 필요합니다.
 
-> Release APK는 저장소에 포함된 데모 키스토어로 서명됩니다. 로컬 테스트에는 적합하지만 앱 스토어 배포에는 적합하지 않습니다.
+> Release APK는 저장소 Secrets에 저장된 키스토어로 CI가 서명합니다. 서명 자료는 저장소에 커밋되지 않습니다.
 
 ### 방법 2: 소스에서 빌드
 
@@ -139,6 +139,19 @@ debug APK는 `app/build/outputs/apk/debug/app-debug.apk`에 생성됩니다. rel
 
 출력 파일 이름은 `iMoney_android_V2.0.8_<versionCode>_<yyyy-MM-dd>.apk`이며, `versionCode`는 `git rev-list HEAD --count`로 계산됩니다. 첫 빌드 시 Gradle wrapper가 Gradle 9.5.1을 내려받으므로 JDK 17이 미리 설치되어 있어야 합니다.
 
+### Release 서명 설정
+
+Release 빌드는 프로젝트 루트의 Git 관리 대상이 아닌 `keystore.properties`에서 서명 설정을 읽습니다:
+
+```properties
+storeFile=/absolute/path/to/release.jks
+storePassword=your-store-password
+keyAlias=your-key-alias
+keyPassword=your-key-password
+```
+
+이 파일은 비밀로 유지하고 절대 커밋하지 마세요. 파일이 없으면 `assembleRelease`는 서명되지 않은 APK를 생성합니다. CI는 `KEYSTORE_BASE64`, `KEYSTORE_STORE_PASSWORD`, `KEYSTORE_KEY_ALIAS`, `KEYSTORE_KEY_PASSWORD` Secrets로 이 파일을 다시 만듭니다. 별칭과 키 비밀번호를 생략하면 별칭은 `android`, 키 비밀번호는 스토어 비밀번호가 사용됩니다.
+
 ## 빠른 시작
 
 ```bash
@@ -152,7 +165,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:launchApp
 ```
 
-`:app:launchApp`은 `adb shell am start com.xpf.p2p/.MainActivity`를 실행합니다. `:app:installApk`는 **release** APK를 설치하므로 먼저 `assembleRelease`를 실행해야 합니다.
+`:app:launchApp`은 `adb shell am start com.xpf.p2p/.MainActivity`를 실행합니다. `:app:installApk`는 **release** APK를 설치하므로 먼저 `assembleRelease`를 실행해야 합니다. Release 빌드에는 서명 설정이 필요합니다. [Release 서명 설정](#release-서명-설정)을 참고하세요.
 
 ### API 환경 선택
 
@@ -238,7 +251,7 @@ iMoney/
 | --- | --- |
 | Android 버전 | API 24–34 지원, `compileSdk`는 36 |
 | CPU 아키텍처 | `arm64-v8a`와 `armeabi-v7a`만 지원하며 x86/x86_64 에뮬레이터에는 네이티브 라이브러리가 없습니다 |
-| 서명 | release 빌드는 공개 데모 키스토어(`app/android.jks`, 비밀번호 `android`)로 서명됩니다. 스토어 배포에 사용하지 마세요 |
+| 서명 | Git 관리 대상이 아닌 `keystore.properties`로 설정합니다. 이전 데모 키스토어는 현재 트리에서 제거했지만 Git 이력에는 남아 있으므로 배포 전에 교체(rotate)하세요 |
 | 비밀번호 처리 | 레거시 데모 흐름은 MD5로 비밀번호를 해시합니다. 실제 계정을 다루기 전에 현대적인 비밀번호 KDF로 교체하세요 |
 | 더보기 페이지 | 알림, 보안 센터, About은 현재 자리 표시자 토스트만 표시합니다. 언어 전환과 GitHub 링크는 구현되어 있습니다 |
 | 백엔드 데이터 | API 문서에 따르면 사용자 조회 응답에 여전히 `password` 필드가 포함됩니다. 클라이언트는 이를 무시해야 하며 실제 사용자 데이터로 이 구성을 사용해서는 안 됩니다 |
@@ -249,7 +262,7 @@ iMoney/
 <details>
 <summary><b>iMoney는 실제 운영 가능한 은행 앱인가요?</b></summary>
 
-아닙니다. 오픈소스 학습 및 레퍼런스 프로젝트입니다. UI, 샘플 계정, API 데이터, 저장소에 포함된 키스토어는 개발과 데모 용도로만 사용해야 합니다.
+아닙니다. 오픈소스 학습 및 레퍼런스 프로젝트입니다. UI, 샘플 계정, API 데이터, 데모용 서명 설정은 개발과 데모 용도로만 사용해야 합니다.
 </details>
 
 <details>

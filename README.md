@@ -121,7 +121,7 @@ A typical request starts in a Fragment, is triggered by a ViewModel or Presenter
 
 Every `v*` tag builds a signed APK in GitHub Actions and attaches it to the release. Download the latest one from [GitHub Releases](https://github.com/xinpengfei520/iMoney/releases/latest), allow installation from unknown sources on the device, and open the APK. Android 7.0 or newer is required.
 
-> The release APK is signed with the demo keystore committed in the repository. It is fine for local testing, but it is not suitable for publishing to an app store.
+> Release APKs are signed by CI from the keystore stored in repository secrets. Signing material is not committed to the repository.
 
 ### Option 2: Build from source
 
@@ -139,6 +139,19 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. For a r
 
 The output is named `iMoney_android_V2.0.8_<versionCode>_<yyyy-MM-dd>.apk`, where `versionCode` is computed from `git rev-list HEAD --count`. The Gradle wrapper downloads Gradle 9.5.1 on first use; JDK 17 must already be installed.
 
+### Release signing
+
+Release builds read their signing configuration from a git-ignored `keystore.properties` in the project root:
+
+```properties
+storeFile=/absolute/path/to/release.jks
+storePassword=your-store-password
+keyAlias=your-key-alias
+keyPassword=your-key-password
+```
+
+Keep this file private and never commit it. Without it, `assembleRelease` produces an unsigned APK. CI recreates the file from the `KEYSTORE_BASE64`, `KEYSTORE_STORE_PASSWORD`, `KEYSTORE_KEY_ALIAS`, and `KEYSTORE_KEY_PASSWORD` repository secrets; the alias defaults to `android` and the key password defaults to the store password when those secrets are omitted.
+
 ## Quick start
 
 ```bash
@@ -152,7 +165,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:launchApp
 ```
 
-`:app:launchApp` runs `adb shell am start com.xpf.p2p/.MainActivity`. `:app:installApk` installs the **release** APK, so run `assembleRelease` first.
+`:app:launchApp` runs `adb shell am start com.xpf.p2p/.MainActivity`. `:app:installApk` installs the **release** APK, so run `assembleRelease` first. Release builds need a signing configuration; see [Release signing](#release-signing).
 
 ### Choosing an API environment
 
@@ -238,7 +251,7 @@ iMoney/
 | --- | --- |
 | Android version | API 24–34 supported; `compileSdk` 36 |
 | CPU architectures | `arm64-v8a` and `armeabi-v7a` only — x86/x86_64 emulators have no native libraries |
-| Signing | Release builds use the public demo keystore (`app/android.jks`, password `android`); do not publish these builds |
+| Signing | Configured through a git-ignored `keystore.properties`; the old demo keystore was removed from the current tree but still exists in Git history — rotate it before shipping |
 | Password handling | Passwords are hashed with MD5 in the legacy demo flow; use a modern password KDF before handling real accounts |
 | More page | Notifications, security center, and About currently show placeholder toasts; language switching and the GitHub link are implemented |
 | Backend data | The API reference notes that user queries still return a `password` field; clients should ignore it and must not use this stack with real user data |
@@ -249,7 +262,7 @@ iMoney/
 <details>
 <summary><b>Is iMoney a production banking app?</b></summary>
 
-No. It is an open-source learning and reference project. The UI, sample accounts, API data, and bundled keystore are intended for development and demonstration only.
+No. It is an open-source learning and reference project. The UI, sample accounts, API data, and demo signing configuration are intended for development and demonstration only.
 </details>
 
 <details>
