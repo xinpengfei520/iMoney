@@ -4,11 +4,11 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-[![Version](https://img.shields.io/badge/version-2.0.8-blue.svg)](https://github.com/xinpengfei520/iMoney/releases)
+[![Version](https://img.shields.io/badge/version-2.0.9-blue.svg)](https://github.com/xinpengfei520/iMoney/releases)
 [![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84.svg?logo=android&logoColor=white)](https://github.com/xinpengfei520/iMoney)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF.svg?logo=kotlin&logoColor=white)](https://github.com/xinpengfei520/iMoney)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
-[![Download](https://img.shields.io/badge/Download-2.0.8-success.svg)](https://github.com/xinpengfei520/iMoney/releases/latest)
+[![Download](https://img.shields.io/badge/Download-2.0.9-success.svg)](https://github.com/xinpengfei520/iMoney/releases/latest)
 
 [![GitHub stars](https://img.shields.io/github/stars/xinpengfei520/iMoney.svg?style=social)](https://github.com/xinpengfei520/iMoney/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/xinpengfei520/iMoney.svg?style=social)](https://github.com/xinpengfei520/iMoney/network/members)
@@ -25,7 +25,7 @@
 
 <p align="center">
   <a href="https://github.com/xinpengfei520/iMoney/releases/latest">
-    <img src="https://img.shields.io/badge/Download_2.0.8-success?style=for-the-badge" alt="下载 iMoney" />
+    <img src="https://img.shields.io/badge/Download_2.0.9-success?style=for-the-badge" alt="下载 iMoney" />
   </a>
 </p>
 
@@ -137,7 +137,7 @@ debug APK 输出到 `app/build/outputs/apk/debug/app-debug.apk`。如需 release
 ./gradlew assembleRelease
 ```
 
-输出文件名为 `iMoney_android_V2.0.8_<versionCode>_<yyyy-MM-dd>.apk`，其中 `versionCode` 由 `git rev-list HEAD --count` 计算。首次构建时 Gradle wrapper 会下载 Gradle 9.5.1，机器上需要预先安装 JDK 17。
+输出文件名为 `iMoney_android_V2.0.9_<versionCode>_<yyyy-MM-dd>.apk`，其中 `versionCode` 由 `git rev-list HEAD --count` 计算。首次构建时 Gradle wrapper 会下载 Gradle 9.5.1，机器上需要预先安装 JDK 17。
 
 ### 配置 release 签名
 
